@@ -24,6 +24,8 @@ vi.mock('@/queries/sql/breakdown/getBreakdown', () => ({
 const params = Promise.resolve({ websiteId: 'website-1' });
 const startDate = new Date('2026-12-01T00:00:00Z');
 const endDate = new Date('2026-12-02T00:00:00Z');
+// The page's filters (here a browser) must reach both queries, not only the dates.
+const filters = { startDate, endDate, browser: 'chrome' };
 
 function mockAuth(auth: any) {
   vi.mocked(parseRequest).mockResolvedValue({ auth, query: {}, error: undefined } as any);
@@ -36,7 +38,7 @@ function getMap() {
 beforeEach(() => {
   vi.mocked(canViewWebsite).mockReset();
   vi.mocked(getBreakdown).mockReset();
-  vi.mocked(getQueryFilters).mockResolvedValue({ startDate, endDate } as any);
+  vi.mocked(getQueryFilters).mockResolvedValue(filters as any);
   vi.mocked(getBreakdown).mockImplementation(
     async (_id, { fields }) =>
       (fields.includes('city')
@@ -106,9 +108,9 @@ test('a user with access gets dots from the breakdown query by country and city'
   const body = await response.json();
 
   expect(response.status).toBe(200);
-  expect(vi.mocked(getBreakdown).mock.calls.map(([id, parameters]) => [id, parameters])).toEqual([
-    ['website-1', { startDate, endDate, fields: ['country', 'city'] }],
-    ['website-1', { startDate, endDate, fields: ['country'] }],
+  expect(vi.mocked(getBreakdown).mock.calls).toEqual([
+    ['website-1', { startDate, endDate, fields: ['country', 'city'] }, filters],
+    ['website-1', { startDate, endDate, fields: ['country'] }, filters],
   ]);
   expect(body.visitors).toBe(4);
   expect(body.dots.map(({ type, city, visitors }) => [type, city, visitors])).toEqual([

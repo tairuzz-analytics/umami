@@ -30,7 +30,7 @@ export function useCityMapQuery(websiteId: string, live: boolean) {
       );
     },
     enabled: !!websiteId && live,
-    refetchInterval: LIVE_REFRESH_MS,
+    refetchInterval: live ? LIVE_REFRESH_MS : false,
     placeholderData: keepPreviousData,
   });
 
