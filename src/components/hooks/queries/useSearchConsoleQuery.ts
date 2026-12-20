@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
+import { getApiUrl } from '@/lib/api-url';
+import { getClientAuthToken } from '@/lib/client';
 import { httpGet } from '@/lib/fetch';
 
 export type SearchConsoleDimension = 'query' | 'page' | 'country' | 'device' | 'date';
@@ -25,6 +27,7 @@ export interface SearchConsoleError extends Error {
 // Search Console is a Cloud integration: the data is read live from Google by the Cloud app,
 // which serves the dashboard on the same origin and authenticates the request with its session.
 function getQueryUrl() {
+  if (!process.env.cloudUrl) return getApiUrl('/integrations/google-search-console/query');
   const base =
     process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
 
@@ -54,13 +57,18 @@ export function useSearchConsoleQuery(
   return useQuery<SearchConsoleData, SearchConsoleError>({
     queryKey: ['search-console', { websiteId, start, end, dimension, limit }],
     queryFn: async () => {
-      const res = await httpGet(getQueryUrl(), {
-        websiteId,
-        startDate: start,
-        endDate: end,
-        dimension,
-        limit,
-      });
+      // Self-hosted, the route is on this server and needs the same bearer token as the rest of the API.
+      const res = await httpGet(
+        getQueryUrl(),
+        {
+          websiteId,
+          startDate: start,
+          endDate: end,
+          dimension,
+          limit,
+        },
+        process.env.cloudUrl ? {} : { authorization: `Bearer ${getClientAuthToken()}` },
+      );
 
       if (!res.ok) {
         const { message, code, status } = res.data?.error || {};

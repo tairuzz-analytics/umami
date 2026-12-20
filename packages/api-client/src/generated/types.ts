@@ -510,6 +510,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/integrations/google-search-console/query': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Google Search Console data for a website
+     * @description Reads clicks, impressions, CTR and position from Google Search Console for the website domain, grouped by one dimension. Self-hosted, using the service account in GOOGLE_SEARCH_CONSOLE_CREDENTIALS, for websites listed in GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS.
+     */
+    get: operations['getGoogleSearchConsoleQuery'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/links': {
     parameters: {
       query?: never;
@@ -6652,6 +6672,155 @@ export interface operations {
             /** @description Whether the operation succeeded. */
             ok: boolean;
           };
+        };
+      };
+    };
+  };
+  getGoogleSearchConsoleQuery: {
+    parameters: {
+      query: {
+        /** @description How rows are grouped. */
+        dimension: 'query' | 'page' | 'country' | 'device' | 'date';
+        /** @description Last day of the range (yyyy-MM-dd), at most 16 months after startDate. */
+        endDate: string;
+        /** @description Maximum number of rows, 1 to 1000. */
+        limit?: number;
+        /** @description First day of the range (yyyy-MM-dd). */
+        startDate: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Search Console rows. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            dimension: 'query' | 'page' | 'country' | 'device' | 'date';
+            rows: {
+              clicks: number;
+              ctr: number;
+              impressions: number;
+              key: string;
+              position: number;
+            }[];
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Search Console is not enabled for this website, or its property is not shared with the service account. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "no_access",
+           *         "message": "Search Console is not enabled for this website, or its property is not shared with the service account.",
+           *         "status": 403
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Google Search Console rate limit reached. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "rate_limited",
+           *         "message": "Google Search Console rate limit reached.",
+           *         "status": 429
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Google Search Console is not configured on this server. */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not_configured",
+           *         "message": "Google Search Console is not configured on this server.",
+           *         "status": 501
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Google Search Console request failed. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "google_error",
+           *         "message": "Google Search Console request failed.",
+           *         "status": 502
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
         };
       };
     };

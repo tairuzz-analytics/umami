@@ -72,7 +72,7 @@ export function useWebsiteNavItems(websiteId: string) {
           path: renderPath('/breakdown'),
         },
         // Google Search Console is a Cloud integration.
-        ...(config?.cloudMode
+        ...(config?.cloudMode || config?.searchConsole
           ? [
               {
                 id: 'search-console',
