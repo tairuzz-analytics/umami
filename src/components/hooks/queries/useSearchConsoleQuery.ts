@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
+import { getApiUrl } from '@/lib/api-url';
 import { getClientAuthToken } from '@/lib/client';
 import { httpGet } from '@/lib/fetch';
 
@@ -26,6 +27,7 @@ export interface SearchConsoleError extends Error {
 // Search Console is a Cloud integration: the data is read live from Google by the Cloud app,
 // which serves the dashboard on the same origin and authenticates the request with its session.
 function getQueryUrl() {
+  if (!process.env.cloudUrl) return getApiUrl('/integrations/google-search-console/query');
   const base =
     process.env.cloudUrl || (typeof window !== 'undefined' ? window.location.origin : '');
 
