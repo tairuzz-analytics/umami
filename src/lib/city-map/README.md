@@ -16,9 +16,16 @@ under the map.
 - for Great Britain, every place in `cities500` (population 500 or more), so villages are found;
 - for each country, a centre: the population-weighted centre of its places in `cities500`.
 
-Names are folded by `normalizeCityName` (accents, case and punctuation removed). Where two places
-in a country share a name, the larger one wins. Coordinates are rounded to two decimals (about
-1 km). The file is about 1 MB and is read on the server only; the browser receives map dots.
+Each place is keyed by its GeoNames `name` and `asciiname`, then by its `alternatenames`, so
+"Cologne" finds Köln and "Seville" finds Sevilla. An alternate name never replaces a key set from
+a `name` or `asciiname`. To keep the file small, alternate names come only from places of 100,000
+people or more, and only those written as capitalised words in plain Latin letters (the city
+names Umami stores are English).
+
+Names are folded by `normalizeCityName` (accents, case and punctuation removed, "saint" written
+"st"), so "Saint Albans", "St Albans" and "St. Albans" are one key. Where two places in a country
+share a name, the larger one wins. Coordinates are rounded to two decimals (about 1 km). The file
+is about 1.8 MB and is read on the server only; the browser receives map dots.
 
 ## Regenerating
 

@@ -11,6 +11,33 @@ describe('lookupCity', () => {
     expect(lookupCity('GB', city)).toEqual({ lat, lon, exact: true });
   });
 
+  // City names as Vercel's x-vercel-ip-city header sends them, URL-decoded.
+  test.each([
+    ['US', 'New York', 40.71, -74.01],
+    ['DE', 'Cologne', 50.93, 6.95],
+    ['ES', 'Seville', 37.38, -5.97],
+    ['GB', 'St Albans', 51.75, -0.33],
+    ['GB', 'Saint Albans', 51.75, -0.33],
+    ['GB', 'London', 51.51, -0.13],
+    ['GB', 'Manchester', 53.48, -2.24],
+    ['DE', 'Munich', 48.14, 11.58],
+    ['PT', 'Lisbon', 38.73, -9.15],
+  ])('finds the header name %s %s', (country, city, lat, lon) => {
+    expect(lookupCity(country, city)).toEqual({ lat, lon, exact: true });
+  });
+
+  test('an alternate name never replaces a place name', () => {
+    // "Waterloo" is an alternate name of Austin, Texas, and the name of Waterloo, Iowa.
+    expect(lookupCity('US', 'Waterloo')).toEqual({ lat: 42.49, lon: -92.34, exact: true });
+    expect(lookupCity('US', 'Austin')).toEqual({ lat: 30.27, lon: -97.74, exact: true });
+  });
+
+  test('saint and st find the same place, whichever GeoNames uses', () => {
+    // GeoNames writes "Saint Paul" (US) but "St Albans" (GB).
+    expect(lookupCity('US', 'St Paul')).toEqual({ lat: 44.94, lon: -93.09, exact: true });
+    expect(lookupCity('US', 'St. Paul')).toEqual(lookupCity('US', 'Saint Paul'));
+  });
+
   test('ignores case, accents and punctuation', () => {
     expect(lookupCity('gb', 'stoke-on-trent')).toEqual(lookupCity('GB', 'Stoke on Trent'));
     expect(lookupCity('gb', 'stoke-on-trent')?.exact).toBe(true);
@@ -56,5 +83,12 @@ describe('normalizeCityName', () => {
     expect(normalizeCityName('  Düsseldorf ')).toBe('dusseldorf');
     expect(normalizeCityName("King's Lynn")).toBe('king s lynn');
     expect(normalizeCityName('St. Albans')).toBe('st albans');
+  });
+
+  test('writes the word saint as st', () => {
+    expect(normalizeCityName('Saint Albans')).toBe('st albans');
+    expect(normalizeCityName('Saint-Étienne')).toBe('st etienne');
+    expect(normalizeCityName('Saintes')).toBe('saintes');
+    expect(normalizeCityName('Port Saint Lucie')).toBe('port st lucie');
   });
 });

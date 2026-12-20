@@ -8,7 +8,12 @@
  *   cities500 (population 500 or more) for the countries in DETAILED_COUNTRIES.
  * - Country centre: the population-weighted centre of the country's places in cities500, used
  *   for visitors whose city is not in the file.
- * - Where two places in a country share a name, the larger one wins.
+ * - Names: each place's `name` and `asciiname` first, then its `alternatenames` (so "Cologne"
+ *   finds Köln and "Seville" finds Sevilla). An alternate name never replaces a key set from a
+ *   `name` or `asciiname`. Only capitalised names in plain Latin letters are kept (the city
+ *   names Umami stores are English), and only from places of ALTERNATE_MIN_POPULATION or more,
+ *   to keep the file small.
+ * - Where two places in a country share a name within the same pass, the larger one wins.
  */
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,10 +24,12 @@ const BASE_URL = 'https://download.geonames.org/export/dump';
 const DETAILED_COUNTRIES = new Set(['GB']);
 const OUTPUT = path.join(process.cwd(), 'src', 'lib', 'city-map', 'cities.json');
 const DECIMALS = 2;
+const ALTERNATE_MIN_POPULATION = 100_000;
 
 interface Place {
   name: string;
   asciiName: string;
+  alternateNames: string[];
   lat: number;
   lon: number;
   country: string;
@@ -98,6 +105,7 @@ async function loadPlaces(dump: string): Promise<Place[]> {
       return {
         name: columns[1],
         asciiName: columns[2],
+        alternateNames: columns[3] ? columns[3].split(',') : [],
         lat: Number(columns[4]),
         lon: Number(columns[5]),
         country: columns[8],
@@ -140,6 +148,21 @@ function weightedCentre(places: Place[]): [number, number] {
   return [round(lat), round(lon)];
 }
 
+/**
+ * Alternate names worth a key: capitalised words in plain Latin letters ("Cologne", "New York",
+ * "Kolin nad Rynem"). This drops codes ("LON"), names with digits, other scripts and most
+ * transliterations, which English city names never need.
+ */
+const ALTERNATE_NAME = /^[A-Z][a-z]+([ -][A-Z]?[a-z]+)*$/;
+
+function alternateKeys(place: Place): string[] {
+  if (place.population < ALTERNATE_MIN_POPULATION) {
+    return [];
+  }
+
+  return place.alternateNames.filter(name => ALTERNATE_NAME.test(name)).map(normalizeCityName);
+}
+
 function groupByCountry(places: Place[]) {
   const groups = new Map<string, Place[]>();
 
@@ -171,13 +194,21 @@ async function main() {
     const byPopulation = [...places].sort((a, b) => b.population - a.population);
     const keyed: Record<string, number[]> = {};
 
+    const add = (key: string, place: Place) => {
+      if (key && !Object.hasOwn(keyed, key)) {
+        keyed[key] = [round(place.lat), round(place.lon)];
+      }
+    };
+
     for (const place of byPopulation) {
       for (const name of [place.name, place.asciiName]) {
-        const key = normalizeCityName(name ?? '');
+        add(normalizeCityName(name ?? ''), place);
+      }
+    }
 
-        if (key && !Object.hasOwn(keyed, key)) {
-          keyed[key] = [round(place.lat), round(place.lon)];
-        }
+    for (const place of byPopulation) {
+      for (const key of alternateKeys(place)) {
+        add(key, place);
       }
     }
 
