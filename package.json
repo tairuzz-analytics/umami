@@ -100,6 +100,7 @@
     "dotenv": "^18.0.10",
     "esbuild": "^0.28.2",
     "flags": "^4.4.0",
+    "google-auth-library": "11.4.1",
     "immer": "^11.2.10",
     "ipaddr.js": "^2.5.0",
     "is-ci": "^4.1.0",

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
+import { getClientAuthToken } from '@/lib/client';
 import { httpGet } from '@/lib/fetch';
 
 export type SearchConsoleDimension = 'query' | 'page' | 'country' | 'device' | 'date';
@@ -54,13 +55,18 @@ export function useSearchConsoleQuery(
   return useQuery<SearchConsoleData, SearchConsoleError>({
     queryKey: ['search-console', { websiteId, start, end, dimension, limit }],
     queryFn: async () => {
-      const res = await httpGet(getQueryUrl(), {
-        websiteId,
-        startDate: start,
-        endDate: end,
-        dimension,
-        limit,
-      });
+      // Self-hosted, the route is on this server and needs the same bearer token as the rest of the API.
+      const res = await httpGet(
+        getQueryUrl(),
+        {
+          websiteId,
+          startDate: start,
+          endDate: end,
+          dimension,
+          limit,
+        },
+        process.env.cloudUrl ? {} : { authorization: `Bearer ${getClientAuthToken()}` },
+      );
 
       if (!res.ok) {
         const { message, code, status } = res.data?.error || {};

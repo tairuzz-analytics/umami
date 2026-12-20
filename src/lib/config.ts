@@ -1,4 +1,5 @@
 import { isRelationalOnly } from '@/lib/db';
+import { isSearchConsoleConfigured } from '@/lib/search-console/credentials';
 
 export type Config = {
   cloudMode: boolean;
@@ -6,6 +7,7 @@ export type Config = {
   linksUrl?: string;
   pixelsUrl?: string;
   privateMode: boolean;
+  searchConsole: boolean;
   sessionDeletionEnabled: boolean;
   telemetryDisabled: boolean;
   trackerScriptName?: string;
@@ -23,6 +25,7 @@ export function getConfig(): Config {
     linksUrl: process.env.LINKS_URL,
     pixelsUrl: process.env.PIXELS_URL,
     privateMode: !!process.env.PRIVATE_MODE,
+    searchConsole: isSearchConsoleConfigured(),
     sessionDeletionEnabled: isRelationalOnly(),
     telemetryDisabled: !!process.env.DISABLE_TELEMETRY,
     trackerScriptName: process.env.TRACKER_SCRIPT_NAME,

@@ -228,6 +228,8 @@ type SetupProblem = 'notConnected' | 'propertyNotSet' | 'reconnect';
 function getSetupProblem(error?: SearchConsoleError | null): SetupProblem | null {
   switch (error?.code) {
     case 'not_connected':
+    case 'not_configured':
+    case 'no_access':
       return 'notConnected';
     case 'property_not_set':
       return 'propertyNotSet';
@@ -248,9 +250,11 @@ function SearchConsolePlaceholder({ problem }: { problem: SetupProblem }) {
         title={t(problem)}
         description={t(`${problem}Description`)}
       >
-        <Button variant="primary" onPress={() => window.open(INTEGRATIONS_URL, '_blank')}>
-          {t('manageIntegrations')}
-        </Button>
+        {!!process.env.cloudMode && (
+          <Button variant="primary" onPress={() => window.open(INTEGRATIONS_URL, '_blank')}>
+            {t('manageIntegrations')}
+          </Button>
+        )}
       </EmptyPlaceholder>
     </Panel>
   );
