@@ -10,9 +10,11 @@
  *   for visitors whose city is not in the file.
  * - Names: each place's `name` and `asciiname` first, then its `alternatenames` (so "Cologne"
  *   finds Köln and "Seville" finds Sevilla). An alternate name never replaces a key set from a
- *   `name` or `asciiname`. Only capitalised names in plain Latin letters are kept (the city
- *   names Umami stores are English), and only from places of ALTERNATE_MIN_POPULATION or more,
- *   to keep the file small.
+ *   `name` or `asciiname`. An alternate name that is the name of any place in cities500 for the
+ *   same country is skipped, so a small town not in the file still falls back to the country
+ *   centre instead of a big city far away. Only capitalised names in plain Latin letters are
+ *   kept (the city names Umami stores are English), and only from places of
+ *   ALTERNATE_MIN_POPULATION or more, to keep the file small.
  * - Where two places in a country share a name within the same pass, the larger one wins.
  */
 import { writeFile } from 'node:fs/promises';
@@ -206,9 +208,19 @@ async function main() {
       }
     }
 
+    // An alternate name that is also the name of a smaller place in the country (Clermont for
+    // Clermont-Ferrand) would put that place's visitors at the big city, so it is skipped.
+    const smallNames = new Set(
+      smallByCountry
+        .get(country)
+        .flatMap(place => [place.name, place.asciiName].map(name => normalizeCityName(name ?? ''))),
+    );
+
     for (const place of byPopulation) {
       for (const key of alternateKeys(place)) {
-        add(key, place);
+        if (!smallNames.has(key)) {
+          add(key, place);
+        }
       }
     }
 

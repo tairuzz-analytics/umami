@@ -18,7 +18,9 @@ under the map.
 
 Each place is keyed by its GeoNames `name` and `asciiname`, then by its `alternatenames`, so
 "Cologne" finds Köln and "Seville" finds Sevilla. An alternate name never replaces a key set from
-a `name` or `asciiname`. To keep the file small, alternate names come only from places of 100,000
+a `name` or `asciiname`, and an alternate name that is also the name of a place in `cities500`
+for the same country is skipped, so a small town that is not in the file still falls back to its
+country centre rather than a big city far away. To keep the file small, alternate names come only from places of 100,000
 people or more, and only those written as capitalised words in plain Latin letters (the city
 names Umami stores are English).
 

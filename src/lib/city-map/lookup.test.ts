@@ -32,6 +32,38 @@ describe('lookupCity', () => {
     expect(lookupCity('US', 'Austin')).toEqual({ lat: 30.27, lon: -97.74, exact: true });
   });
 
+  // English names GeoNames lists only as alternate names of the city.
+  test.each([
+    ['US', 'New York', 40.71, -74.01],
+    ['DE', 'Cologne', 50.93, 6.95],
+    ['ES', 'Seville', 37.38, -5.97],
+    ['IT', 'Florence', 43.78, 11.25],
+    ['IT', 'Naples', 40.85, 14.27],
+    ['IT', 'Turin', 45.07, 7.69],
+    ['DE', 'Nuremberg', 49.45, 11.08],
+    ['DE', 'Hanover', 52.37, 9.73],
+    ['PL', 'Warsaw', 52.23, 21.01],
+    ['RU', 'St Petersburg', 59.94, 30.31],
+    ['AT', 'Vienna', 48.21, 16.37],
+    ['BE', 'Antwerp', 51.22, 4.4],
+    ['DK', 'Copenhagen', 55.68, 12.57],
+    ['CZ', 'Prague', 50.09, 14.42],
+    ['IT', 'Venice', 45.44, 12.33],
+    ['IT', 'Milan', 45.46, 9.19],
+    ['MX', 'Mexico City', 19.43, -99.13],
+  ])('finds the English name %s %s', (country, city, lat, lon) => {
+    expect(lookupCity(country, city)).toEqual({ lat, lon, exact: true });
+  });
+
+  // Small towns not in the file whose name is also an alternate name of a big city far away.
+  test.each([
+    ['FR', 'Clermont'],
+    ['DE', 'Aken'],
+    ['US', 'Forest City'],
+  ])('a small town %s %s is not placed at a big city that shares its name', (country, city) => {
+    expect(lookupCity(country, city)).toEqual(lookupCountry(country));
+  });
+
   test('saint and st find the same place, whichever GeoNames uses', () => {
     // GeoNames writes "Saint Paul" (US) but "St Albans" (GB).
     expect(lookupCity('US', 'St Paul')).toEqual({ lat: 44.94, lon: -93.09, exact: true });
