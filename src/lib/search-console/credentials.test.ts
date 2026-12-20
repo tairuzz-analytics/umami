@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { isSearchConsoleConfigured, parseCredentials } from './credentials';
+import {
+  getAllowedWebsiteIds,
+  isSearchConsoleConfigured,
+  isSearchConsoleEnabled,
+  isWebsiteAllowed,
+  parseCredentials,
+} from './credentials';
 
 const key = {
   type: 'service_account',
@@ -58,5 +64,40 @@ describe('parseCredentials', () => {
     ['an array', '[]'],
   ])('returns null for %s', (_name, value) => {
     expect(parseCredentials(value)).toBeNull();
+  });
+});
+
+describe('website allow-list', () => {
+  const id = 'abcdef12-1111-4111-8111-1111111111ab';
+  const other = '22222222-2222-4222-8222-222222222222';
+
+  test('reads comma-separated UUIDs and ignores junk', () => {
+    vi.stubEnv(
+      'GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS',
+      ` ${id.toUpperCase()} ,,${other},abc,${id}x,../${other}`,
+    );
+
+    expect([...getAllowedWebsiteIds()]).toEqual([id, other]);
+    expect(isWebsiteAllowed(id)).toBe(true);
+    expect(isWebsiteAllowed('33333333-3333-4333-8333-333333333333')).toBe(false);
+  });
+
+  test('allows nothing when unset', () => {
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS', undefined);
+
+    expect(getAllowedWebsiteIds().size).toBe(0);
+    expect(isWebsiteAllowed(id)).toBe(false);
+  });
+
+  test('turns the page on only with credentials and a listed website', () => {
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_CREDENTIALS', JSON.stringify(key));
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS', 'junk');
+    expect(isSearchConsoleEnabled()).toBe(false);
+
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS', id);
+    expect(isSearchConsoleEnabled()).toBe(true);
+
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_CREDENTIALS', '');
+    expect(isSearchConsoleEnabled()).toBe(false);
   });
 });

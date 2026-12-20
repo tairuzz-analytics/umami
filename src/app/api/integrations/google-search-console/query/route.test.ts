@@ -45,6 +45,7 @@ vi.mock('@/lib/prisma', () => ({
 
 const WEBSITE_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_WEBSITE_ID = '22222222-2222-4222-8222-222222222222';
+const STRANGER_WEBSITE_ID = '33333333-3333-4333-8333-333333333333';
 const owner = { id: 'user-1', username: 'owner', role: 'user', isAdmin: false };
 const stranger = { id: 'user-2', username: 'stranger', role: 'user', isAdmin: false };
 
@@ -125,6 +126,7 @@ beforeEach(() => {
   resetClient();
 
   vi.stubEnv('GOOGLE_SEARCH_CONSOLE_CREDENTIALS', CREDENTIALS);
+  vi.stubEnv('GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS', `${WEBSITE_ID}, ${OTHER_WEBSITE_ID},not-a-uuid`);
   vi.stubGlobal('fetch', fetchMock);
 
   output = [];
@@ -148,7 +150,9 @@ beforeEach(() => {
       ? ({ id, userId: owner.id, teamId: null } as any)
       : id === OTHER_WEBSITE_ID
         ? ({ id, userId: 'someone-else', teamId: null } as any)
-        : null,
+        : id === STRANGER_WEBSITE_ID
+          ? ({ id, userId: stranger.id, teamId: null } as any)
+          : null,
   );
   vi.mocked(getBillingAccess).mockResolvedValue({ isPastDue: false, isOwner: false } as any);
   vi.mocked(getWebsiteBillingScope).mockResolvedValue({ accountId: owner.id } as any);
@@ -247,6 +251,47 @@ describe('permissions', () => {
 
     expect(response.status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("refuses a stranger's own website that claims our domain, before Google", async () => {
+    await request();
+    fetchMock.mockClear();
+    vi.mocked(checkAuth).mockResolvedValue({ user: stranger } as any);
+
+    const response = await request({ websiteId: STRANGER_WEBSITE_ID });
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).error).toMatchObject({ code: 'no_access', status: 403 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchWebsite).not.toHaveBeenCalledWith(STRANGER_WEBSITE_ID);
+  });
+
+  test.each([
+    ['unset', undefined],
+    ['empty', ''],
+    ['only junk', 'not-a-uuid, 123'],
+  ])('serves no website when the allow-list is %s', async (_name, value) => {
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS', value);
+    vi.mocked(checkAuth).mockResolvedValue({ user: { ...owner, isAdmin: true } } as any);
+
+    const response = await request();
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).error.code).toBe('no_access');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test('reads a listed website, whatever the case of the listed id', async () => {
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS', WEBSITE_ID.toUpperCase());
+
+    expect((await request()).status).toBe(200);
+  });
+
+  test('checks the allow-list before reporting a missing configuration', async () => {
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_CREDENTIALS', '');
+    vi.stubEnv('GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS', OTHER_WEBSITE_ID);
+
+    expect((await request()).status).toBe(403);
   });
 
   test('checks permission before reporting a missing configuration', async () => {

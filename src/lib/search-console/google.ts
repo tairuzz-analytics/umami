@@ -49,6 +49,8 @@ export const errors = {
       'no_access',
       'No Search Console property for this website is shared with the service account.',
     ),
+  notAllowed: () =>
+    new SearchConsoleApiError(403, 'no_access', 'Search Console is not enabled for this website.'),
   rateLimited: () =>
     new SearchConsoleApiError(429, 'rate_limited', 'Google Search Console rate limit reached.'),
   authentication: () =>

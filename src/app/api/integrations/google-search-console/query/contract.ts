@@ -28,7 +28,7 @@ const getSearchConsoleQueryOperation = defineOperation({
     operationId: 'getGoogleSearchConsoleQuery',
     summary: 'Get Google Search Console data for a website',
     description:
-      'Reads clicks, impressions, CTR and position from Google Search Console for the website domain, grouped by one dimension. Self-hosted, using the service account in GOOGLE_SEARCH_CONSOLE_CREDENTIALS.',
+      'Reads clicks, impressions, CTR and position from Google Search Console for the website domain, grouped by one dimension. Self-hosted, using the service account in GOOGLE_SEARCH_CONSOLE_CREDENTIALS, for websites listed in GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS.',
     tags: ['Websites'],
     requestParams: {
       query: searchConsoleQuerySchema,
@@ -40,7 +40,7 @@ const getSearchConsoleQueryOperation = defineOperation({
       '403': searchConsoleError(
         403,
         'no_access',
-        'No Search Console property for this website is shared with the service account.',
+        'Search Console is not enabled for this website, or its property is not shared with the service account.',
       ),
       '429': searchConsoleError(429, 'rate_limited', 'Google Search Console rate limit reached.'),
       '501': searchConsoleError(

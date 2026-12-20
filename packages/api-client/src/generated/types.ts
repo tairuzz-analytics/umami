@@ -519,7 +519,7 @@ export interface paths {
     };
     /**
      * Get Google Search Console data for a website
-     * @description Reads clicks, impressions, CTR and position from Google Search Console for the website domain, grouped by one dimension. Self-hosted, using the service account in GOOGLE_SEARCH_CONSOLE_CREDENTIALS.
+     * @description Reads clicks, impressions, CTR and position from Google Search Console for the website domain, grouped by one dimension. Self-hosted, using the service account in GOOGLE_SEARCH_CONSOLE_CREDENTIALS, for websites listed in GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS.
      */
     get: operations['getGoogleSearchConsoleQuery'];
     put?: never;
@@ -6751,7 +6751,7 @@ export interface operations {
           'application/json': components['schemas']['ApiError'];
         };
       };
-      /** @description No Search Console property for this website is shared with the service account. */
+      /** @description Search Console is not enabled for this website, or its property is not shared with the service account. */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6761,7 +6761,7 @@ export interface operations {
            * @example {
            *       "error": {
            *         "code": "no_access",
-           *         "message": "No Search Console property for this website is shared with the service account.",
+           *         "message": "Search Console is not enabled for this website, or its property is not shared with the service account.",
            *         "status": 403
            *       }
            *     }

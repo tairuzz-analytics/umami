@@ -1,7 +1,7 @@
 import { fetchWebsite } from '@/lib/load';
 import { parseRequest } from '@/lib/request';
 import { json, serverError, unauthorized } from '@/lib/response';
-import { isSearchConsoleConfigured } from '@/lib/search-console/credentials';
+import { isSearchConsoleConfigured, isWebsiteAllowed } from '@/lib/search-console/credentials';
 import { errors, SearchConsoleApiError } from '@/lib/search-console/google';
 import { getSearchConsoleData } from '@/lib/search-console/query';
 import { searchConsoleQuerySchema } from '@/lib/search-console/schema';
@@ -23,6 +23,12 @@ export async function GET(request: Request) {
   // Signed-in access only: a share link never reaches Google with our service account.
   if (!(await canViewAuthenticatedWebsite(auth, websiteId))) {
     return unauthorized();
+  }
+
+  // Before the cache and Google: the service account reads any property shared with it, and a
+  // user can create a website with any domain.
+  if (!isWebsiteAllowed(websiteId)) {
+    return errorResponse(errors.notAllowed());
   }
 
   if (!isSearchConsoleConfigured()) {

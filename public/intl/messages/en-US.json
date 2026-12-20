@@ -623,7 +623,11 @@
     "propertyNotSetDescription": "Your Google Search Console connection does not have a property selected for this website.",
     "reconnect": "Reconnect Google Search Console",
     "reconnectDescription": "Google rejected the connection. Reconnect it to continue reading search data.",
-    "manageIntegrations": "Manage integrations"
+    "manageIntegrations": "Manage integrations",
+    "shareProperty": "Search Console is not set up for this website",
+    "sharePropertyDescription": "An administrator needs to add this website's ID to GOOGLE_SEARCH_CONSOLE_WEBSITE_IDS and, in Google Search Console, add the server's service account as a user on this website's property.",
+    "checkKey": "Check the Search Console key",
+    "checkKeyDescription": "Google did not accept the service account key on this server. An administrator needs to check that GOOGLE_SEARCH_CONSOLE_CREDENTIALS holds the whole JSON key file, then redeploy."
   },
   "ads": {
     "ads": "Ads",
