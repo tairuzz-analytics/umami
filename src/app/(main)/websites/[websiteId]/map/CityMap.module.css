@@ -1,0 +1,38 @@
+.map {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.controls {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map:active {
+  cursor: grabbing;
+}
+
+.map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.geography {
+  outline: none;
+  pointer-events: none;
+}
+
+.dot {
+  cursor: pointer;
+}
