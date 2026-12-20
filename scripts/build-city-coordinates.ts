@@ -1,0 +1,213 @@
+/**
+ * Builds src/lib/city-map/cities.json, the (country, city) -> coordinates lookup behind the
+ * website Map page, from GeoNames (https://www.geonames.org/, CC BY 4.0).
+ *
+ *   pnpm exec tsx scripts/build-city-coordinates.ts
+ *
+ * - Cities: every place in cities15000 (population 15,000 or more), plus every place in
+ *   cities500 (population 500 or more) for the countries in DETAILED_COUNTRIES.
+ * - Country centre: the population-weighted centre of the country's places in cities500, used
+ *   for visitors whose city is not in the file.
+ * - Where two places in a country share a name, the larger one wins.
+ */
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { inflateRawSync } from 'node:zlib';
+import { normalizeCityName } from '../src/lib/city-map/normalize';
+
+const BASE_URL = 'https://download.geonames.org/export/dump';
+const DETAILED_COUNTRIES = new Set(['GB']);
+const OUTPUT = path.join(process.cwd(), 'src', 'lib', 'city-map', 'cities.json');
+const DECIMALS = 2;
+
+interface Place {
+  name: string;
+  asciiName: string;
+  lat: number;
+  lon: number;
+  country: string;
+  population: number;
+}
+
+async function download(file: string): Promise<Buffer> {
+  const url = `${BASE_URL}/${file}`;
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`${url} returned ${response.status}`);
+  }
+
+  return Buffer.from(await response.arrayBuffer());
+}
+
+/** Reads one stored or deflated entry from a zip archive, using its central directory. */
+function unzipEntry(zip: Buffer, entryName: string): string {
+  let end = zip.length - 22;
+
+  while (end >= 0 && zip.readUInt32LE(end) !== 0x06054b50) {
+    end--;
+  }
+
+  if (end < 0) {
+    throw new Error('Not a zip file');
+  }
+
+  const count = zip.readUInt16LE(end + 10);
+  let offset = zip.readUInt32LE(end + 16);
+
+  for (let i = 0; i < count; i++) {
+    if (zip.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error('Corrupt zip central directory');
+    }
+
+    const method = zip.readUInt16LE(offset + 10);
+    const compressedSize = zip.readUInt32LE(offset + 20);
+    const nameLength = zip.readUInt16LE(offset + 28);
+    const extraLength = zip.readUInt16LE(offset + 30);
+    const commentLength = zip.readUInt16LE(offset + 32);
+    const localOffset = zip.readUInt32LE(offset + 42);
+    const name = zip.toString('utf8', offset + 46, offset + 46 + nameLength);
+
+    if (name === entryName) {
+      const dataStart =
+        localOffset + 30 + zip.readUInt16LE(localOffset + 26) + zip.readUInt16LE(localOffset + 28);
+      const data = zip.subarray(dataStart, dataStart + compressedSize);
+
+      if (method === 0) return data.toString('utf8');
+      if (method === 8) return inflateRawSync(data).toString('utf8');
+
+      throw new Error(`Unsupported zip compression method ${method}`);
+    }
+
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+
+  throw new Error(`${entryName} not found in zip`);
+}
+
+async function loadPlaces(dump: string): Promise<Place[]> {
+  const text = unzipEntry(await download(`${dump}.zip`), `${dump}.txt`);
+
+  return text
+    .split('\n')
+    .filter(Boolean)
+    .map(line => {
+      // https://download.geonames.org/export/dump/readme.txt, "geoname" table columns.
+      const columns = line.split('\t');
+
+      return {
+        name: columns[1],
+        asciiName: columns[2],
+        lat: Number(columns[4]),
+        lon: Number(columns[5]),
+        country: columns[8],
+        population: Number(columns[14]) || 0,
+      };
+    })
+    .filter(
+      place =>
+        /^[A-Z]{2}$/.test(place.country) &&
+        Number.isFinite(place.lat) &&
+        Number.isFinite(place.lon),
+    );
+}
+
+function round(value: number) {
+  const factor = 10 ** DECIMALS;
+
+  return Math.round(value * factor) / factor;
+}
+
+/** Population-weighted mean on the sphere, so countries across the 180th meridian work. */
+function weightedCentre(places: Place[]): [number, number] {
+  let x = 0;
+  let y = 0;
+  let z = 0;
+
+  for (const { lat, lon, population } of places) {
+    const weight = Math.max(population, 1);
+    const phi = (lat * Math.PI) / 180;
+    const lambda = (lon * Math.PI) / 180;
+
+    x += weight * Math.cos(phi) * Math.cos(lambda);
+    y += weight * Math.cos(phi) * Math.sin(lambda);
+    z += weight * Math.sin(phi);
+  }
+
+  const lat = (Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI;
+  const lon = (Math.atan2(y, x) * 180) / Math.PI;
+
+  return [round(lat), round(lon)];
+}
+
+function groupByCountry(places: Place[]) {
+  const groups = new Map<string, Place[]>();
+
+  for (const place of places) {
+    const group = groups.get(place.country);
+
+    if (group) {
+      group.push(place);
+    } else {
+      groups.set(place.country, [place]);
+    }
+  }
+
+  return groups;
+}
+
+async function main() {
+  const [large, small] = await Promise.all([loadPlaces('cities15000'), loadPlaces('cities500')]);
+  const largeByCountry = groupByCountry(large);
+  const smallByCountry = groupByCountry(small);
+  const countries: Record<string, { centre: [number, number]; cities: Record<string, number[]> }> =
+    {};
+  let cityCount = 0;
+
+  for (const country of [...smallByCountry.keys()].sort()) {
+    const places = DETAILED_COUNTRIES.has(country)
+      ? smallByCountry.get(country)
+      : (largeByCountry.get(country) ?? []);
+    const byPopulation = [...places].sort((a, b) => b.population - a.population);
+    const keyed: Record<string, number[]> = {};
+
+    for (const place of byPopulation) {
+      for (const name of [place.name, place.asciiName]) {
+        const key = normalizeCityName(name ?? '');
+
+        if (key && !Object.hasOwn(keyed, key)) {
+          keyed[key] = [round(place.lat), round(place.lon)];
+        }
+      }
+    }
+
+    const cities: Record<string, number[]> = {};
+
+    for (const key of Object.keys(keyed).sort()) {
+      cities[key] = keyed[key];
+    }
+
+    cityCount += Object.keys(cities).length;
+    countries[country] = { centre: weightedCentre(smallByCountry.get(country)), cities };
+  }
+
+  const output = {
+    attribution:
+      'City coordinates from GeoNames (https://www.geonames.org/), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).',
+    sources: ['cities15000', `cities500 (${[...DETAILED_COUNTRIES].join(', ')})`],
+    countries,
+  };
+  const json = `${JSON.stringify(output)}\n`;
+
+  await writeFile(OUTPUT, json);
+
+  console.log(
+    `Wrote ${path.relative(process.cwd(), OUTPUT)}: ${Object.keys(countries).length} countries, ` +
+      `${cityCount} city names, ${(Buffer.byteLength(json) / 1024).toFixed(0)} KB`,
+  );
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

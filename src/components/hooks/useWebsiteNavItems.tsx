@@ -3,6 +3,7 @@ import {
   Bug,
   ChartPie,
   Clock,
+  Earth,
   Eye,
   Flame,
   Megaphone,
@@ -184,6 +185,12 @@ export function useWebsiteNavItems(websiteId: string) {
           label: t(labels.realtime),
           icon: <Clock />,
           path: renderPath('/realtime'),
+        },
+        {
+          id: 'map',
+          label: t('cityMap.title'),
+          icon: <Earth />,
+          path: renderPath('/map'),
         },
         {
           id: 'performance',

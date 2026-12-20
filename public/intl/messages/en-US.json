@@ -601,6 +601,18 @@
     "rawStack": "Original browser stack trace. Source-map processing is not available yet.",
     "tags": "Tags"
   },
+  "cityMap": {
+    "title": "Map",
+    "live": "Live",
+    "liveDescription": "Last 30 minutes, updates every 30 seconds",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "legendCity": "City, sized by visitors",
+    "legendCountry": "Country center: city not found, or grouped",
+    "groupedPlaces": "{count, plural, one {Shown at the country center: {names}} other {# places shown at the country center, including {names}}}",
+    "otherPlaces": "Smaller places, or no city recorded, shown at the country center",
+    "unplaced": "{count, plural, one {# visitor with no known country is not on the map.} other {# visitors with no known country are not on the map.}}"
+  },
   "searchConsole": {
     "description": "See which Google searches bring visitors to your website.",
     "clicks": "Clicks",
