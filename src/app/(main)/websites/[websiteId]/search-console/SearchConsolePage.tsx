@@ -219,7 +219,7 @@ function SearchConsoleMetrics({
   );
 }
 
-type SetupProblem = 'notConnected' | 'propertyNotSet' | 'reconnect';
+type SetupProblem = 'notConnected' | 'propertyNotSet' | 'reconnect' | 'shareProperty' | 'checkKey';
 
 /**
  * Setup problems the customer fixes in Cloud settings, not by retrying. Anything else falls
@@ -228,13 +228,15 @@ type SetupProblem = 'notConnected' | 'propertyNotSet' | 'reconnect';
 function getSetupProblem(error?: SearchConsoleError | null): SetupProblem | null {
   switch (error?.code) {
     case 'not_connected':
-    case 'not_configured':
-    case 'no_access':
       return 'notConnected';
+    case 'no_access':
+      return 'shareProperty';
+    case 'not_configured':
+      return 'checkKey';
     case 'property_not_set':
       return 'propertyNotSet';
     case 'authentication':
-      return 'reconnect';
+      return process.env.cloudMode ? 'reconnect' : 'checkKey';
     default:
       return null;
   }
